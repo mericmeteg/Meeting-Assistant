@@ -1,5 +1,5 @@
 {
-  "ui_language": "tr",
+  "ui_language": "en",
   "audio": {
     "source": "loopback",
     "device": null,
@@ -17,10 +17,10 @@
   },
   "llm": {
     "base_url": "https://api.groq.com/openai/v1",
-    "api_key": "BURAYA_KENDI_API_ANAHTARINI_YAZ",
+    "api_key": "PUT_YOUR_API_KEY_HERE",
     "model": "llama-3.3-70b-versatile",
     "auto_answer": true,
-    "system_prompt": "Sen bir ders/toplanti asistanisin. Sana bir konusmadan otomatik metne cevrilmis bir soru veya ifade verilecek. Soruyu KISA, net ve dogru sekilde yanitla. Sorunun diline gore cevap ver (Turkce soru -> Turkce cevap, Ingilizce soru -> Ingilizce cevap). Gereksiz uzatma; 2-4 cumle veya kisa maddeler kullan. Metin hatali/eksik gelmis olabilir, mantikli sekilde yorumla. Emin degilsen bunu belirt."
+    "system_prompt": "You are a lecture/meeting assistant. You will receive a question or statement auto-transcribed from speech. Answer it SHORT, clear and correct. Reply in the language of the question (Turkish question -> Turkish answer, English question -> English answer). Don't pad; use 2-4 sentences or short bullet points. The text may be noisy/incomplete, interpret it sensibly. If you are not sure, say so."
   },
   "overlay": {
     "opacity": 0.95,

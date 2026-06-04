@@ -1,140 +1,145 @@
-# Toplantı / Ders Asistanı
+# Meeting / Lecture Assistant
 
-Online toplantılarda veya yüz yüze derslerde konuşulanı **dinler**, konuşmayı **metne çevirir** (Whisper), soruları bir **LLM**'e sorar ve cevabı ekranda **her zaman üstte duran şeffaf bir pencerede** gösterir.
+Listens to what's being said in online meetings or in‑person lectures, **transcribes** the speech (Whisper), asks an **LLM**, and shows the answer in an **always‑on‑top translucent window**.
 
-Tamamen yerel çalışabilir (internet gerekmez) ya da bulut bir LLM'e bağlanabilir — sadece `config.json`'ı değiştirirsin.
+Runs **fully local** (no internet needed) or connects to a **cloud LLM** — you just edit `config.json`.
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Ekran görüntüsü" width="420">
+  <img src="docs/screenshot.png" alt="Screenshot" width="420">
 </p>
 
-> **Sorumlu kullanım:** Bu araç dersleri/toplantıları takip etmek, not almak, tekrar/çalışma ve erişilebilirlik içindir. Notlu/gözetimli (proctored) bir sınav sırasında kullanmak akademik dürüstlük kurallarını ihlal edebilir — kendi sorumluluğunda.
+> **Responsible use:** This tool is meant for following along in meetings/lectures, taking notes, reviewing/studying and accessibility. Using it during a proctored exam may violate academic‑integrity rules — that's on you.
 
 ---
 
-## Mimari
+## Architecture
 
 ```
- Ses (sistem/loopback veya mikrofon)
+ Audio (system / loopback  OR  microphone)
         │
         ▼
-  VAD ile parçalama  (audio.py)   → konuşmayı sessizliğe göre cümlelere böler
+  VAD segmentation   (audio.py)     → splits speech into utterances by silence
         │
         ▼
-  Whisper STT        (transcribe.py) → metin  → ekranda "SORU"
-        │ (soru gibiyse / elle tetiklenirse)
+  Whisper STT        (transcribe.py) → text  → shown as "QUESTION"
+        │ (if it looks like a question / or triggered manually)
         ▼
-  LLM (Ollama/bulut) (llm.py)      → akan cevap → ekranda "CEVAP"
+  LLM (Groq/cloud/local) (llm.py)   → streaming answer → shown as "ANSWER"
 ```
 
-| Dosya | Görev |
-|------|-------|
-| `audio.py` | Ses yakalama (WASAPI loopback / mikrofon) + VAD segmentasyon |
-| `transcribe.py` | faster-whisper ile konuşma→metin (GPU yoksa CPU'ya düşer) |
-| `llm.py` | OpenAI-uyumlu LLM istemcisi (Ollama veya bulut) |
-| `overlay.py` / `i18n.py` | Şeffaf, üstte duran modern pencere (customtkinter) + TR/EN arayüz çevirileri |
-| `main.py` | Hepsini birbirine bağlayan ana program |
-| `config.example.json` | Ayar şablonu (kopyala → `config.json`) |
+| File | Role |
+|------|------|
+| `audio.py` | Audio capture (WASAPI loopback / microphone) + VAD segmentation |
+| `transcribe.py` | Speech‑to‑text with faster‑whisper (falls back to CPU if no GPU) |
+| `llm.py` | OpenAI‑compatible LLM client (Groq, OpenAI, Ollama, Gemini…) |
+| `overlay.py` / `i18n.py` | Translucent always‑on‑top modern window (customtkinter) + TR/EN UI translations |
+| `main.py` | Glue program that ties everything together |
+| `config.example.json` | Settings template (copy → `config.json`) |
 
 ---
 
-## Kurulum
+## Requirements
 
-> Gereksinim: **Python 3.11** ([python.org](https://www.python.org/downloads/release/python-3119/) veya `winget install Python.Python.3.11`).
+- **Windows** (system‑audio loopback is Windows‑only)
+- **Python 3.11** ([python.org](https://www.python.org/downloads/release/python-3119/) or `winget install Python.Python.3.11`)
+- An API key for a cloud LLM (free **Groq** by default) — or a local LLM via Ollama
+- *(Optional)* an NVIDIA GPU for fast, accurate transcription
 
-1. **Ayar dosyasını oluştur:** `config.example.json` dosyasını `config.json` olarak kopyala ve içine kendi API anahtarını yaz (aşağıda 3. adım). `config.json` git'e gönderilmez (`.gitignore`), anahtarın güvende kalır.
+---
+
+## Setup
+
+1. **Create your settings file:** copy `config.example.json` to `config.json` and put your API key in it (step 3). `config.json` is git‑ignored so your key stays private.
    ```
    copy config.example.json config.json
    ```
 
-2. **Bağımlılıkları kur** (sanal ortam + paketler):
+2. **Install dependencies** (virtual env + packages):
    ```
    setup.bat
    ```
 
-3. **API anahtarını ekle** — `config.json` > `llm`. Varsayılan **Groq** (ücretsiz, hızlı, kart gerekmez):
-   - [console.groq.com](https://console.groq.com) → API Keys → Create → `gsk_...` anahtarını kopyala.
-   - `config.json` içindeki `"api_key": "BURAYA_..."` yerine yapıştır.
+3. **Add your API key** — `config.json` > `llm`. Default is **Groq** (free, fast, no credit card):
+   - [console.groq.com](https://console.groq.com) → API Keys → Create → copy the `gsk_...` key.
+   - Paste it over `"api_key": "PUT_YOUR_API_KEY_HERE"`.
 
-   Başka sağlayıcılar da aynı şekilde çalışır (sadece `base_url` / `model` / `api_key` değiştir):
-   | Sağlayıcı | base_url | örnek model |
-   |-----------|----------|-------------|
+   Any OpenAI‑compatible provider works too — just change `base_url` / `model` / `api_key`:
+   | Provider | base_url | example model |
+   |----------|----------|---------------|
    | Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
    | OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
-   | Ollama (yerel) | `http://localhost:11434/v1` | `qwen2.5:7b` |
+   | Ollama (local) | `http://localhost:11434/v1` | `qwen2.5:7b` |
    | Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-2.0-flash` |
 
-4. **(GPU – opsiyonel, önerilir)** Whisper'ı ekran kartında çalıştırmak için:
+4. **(Optional, recommended) GPU** — to run Whisper on an NVIDIA card:
    ```
    .venv\Scripts\activate
    pip install nvidia-cublas-cu12 nvidia-cudnn-cu12 nvidia-cuda-runtime-cu12
    ```
-   - Güncel NVIDIA sürücüsü gerekir (CUDA 12+). Eski sürücüde "CUDA driver version insufficient" hatası alırsın → sürücüyü güncelle.
-   - DLL yolları program tarafından otomatik ayarlanır (`transcribe.py` içindeki `_add_cuda_dlls`).
-   - GPU yoksa/çalışmazsa program otomatik CPU'ya düşer (config: `"device": "cpu"`, `"compute_type": "int8"`, `"model": "base"`).
+   - Needs an up‑to‑date NVIDIA driver (CUDA 12+). Old driver → "CUDA driver version insufficient" → update the driver.
+   - DLL paths are wired up automatically (`_add_cuda_dlls` in `transcribe.py`).
+   - If there's no GPU / it fails, the app automatically falls back to CPU (`config`: `"device": "cpu"`, `"compute_type": "int8"`, `"model": "base"`).
 
 ---
 
-## Çalıştırma
+## Run
 
 ```
 run.bat
 ```
 
-İlk açılışta Whisper modeli inecek (birkaç yüz MB). Sağ üstte pencere belirir; başlık çubuğundan tutup sürükleyebilirsin.
+On first launch the Whisper model is downloaded (one time). A translucent window appears top‑right; drag it by the title bar.
 
-### Kısayollar
-| Tuş | İşlev |
-|-----|------|
-| `Ctrl+Alt+D` | **Dinle/Kayıt:** bas → soruyu dinlemeye başla, tekrar bas → cevapla |
-| `Ctrl+Alt+A` | Son konuşmayı LLM'e sor (elle cevapla) |
-| `Ctrl+Alt+S` | Otomatik cevabı aç/kapat |
-| `Ctrl+Alt+H` | Pencereyi gizle/göster |
-| `Ctrl+Alt+Q` | Çıkış |
+### Hotkeys
+| Key | Action |
+|-----|--------|
+| `Ctrl+Alt+D` | **Listen/Record:** press → start listening for the question, press again → answer |
+| `Ctrl+Alt+A` | Send the last utterance to the LLM (manual answer) |
+| `Ctrl+Alt+S` | Toggle auto‑answer on/off |
+| `Ctrl+Alt+H` | Hide/show the window |
+| `Ctrl+Alt+Q` | Quit |
 
-Penceredeki **Cevapla / Dinle / Auto / X** butonları da aynı işi yapar.
+The **Answer / Listen / Auto / ✕** buttons in the window do the same.
 
-### Arayüz dili (TR / EN)
-Başlık çubuğunda, Dinle'nin solundaki **dil tuşu** (TR/EN rozeti) arayüzü Türkçe ↔ İngilizce çevirir — butonlar, SORU/CEVAP başlıkları, durum mesajları ve alt ipucu dahil. Rozet, *geçeceğin* dili gösterir (Türkçe arayüzdeyken "EN" yazar). Başlangıç dili `config.json` > `ui_language` (`"tr"` / `"en"`).
+### UI language (TR / EN)
+The **language button** in the title bar (left of Listen) switches the whole interface between Turkish and English — buttons, QUESTION/ANSWER headers, status messages and the hint line. The badge shows the language you'll switch *to*. Startup language: `config.json` > `ui_language` (`"tr"` / `"en"`).
 
-> Not: Dil tuşu yalnızca **arayüzü** çevirir. LLM cevapları zaten **sorunun diline** göre otomatik gelir (Türkçe soru → Türkçe cevap), arayüz dilinden bağımsız.
+> Note: the language button only translates the **interface**. LLM answers already come back in the **question's language** automatically, regardless of UI language.
 
-### "Dinle" modu (önceden bas, sonra soruyu yakala)
-Hoca soru sormak üzereyken **Dinle** butonuna (veya `Ctrl+Alt+D`) bas → buton kırmızı "● Kayıt..." olur ve sistem sesini dinlemeye başlar. Soru bitince **tekrar bas** → o ana kadar duyulan tüm cümleleri tek soru olarak LLM'e gönderip cevaplar. Birden fazla cümlelik sorular için idealdir; otomatik moda göre tam kontrol sende olur.
+### "Listen" mode (press first, then capture the question)
+Right before the teacher asks something, press **Listen** (or `Ctrl+Alt+D`) → the button turns red "● Rec" and starts listening. When the question is done, **press again** → it sends everything heard so far as one question and answers it. Great for multi‑sentence questions; gives you full control vs. auto mode.
 
----
-
-## Ses kaynağı seçimi (önemli)
-
+### Audio source
 `config.json` > `audio` > `source`:
+- `"loopback"` → **online meeting/lecture** audio (Zoom, Meet, Teams, YouTube…). Captures what comes out of your speakers/headphones.
+- `"mic"` → **in‑person lecture** (captures room audio via microphone).
 
-- `"loopback"` → **online toplantı/ders** sesi (Zoom, Meet, Teams, YouTube...). Kulaklıktan/hoparlörden gelen sesi yakalar. Bunun için kulaklık takılıyken bile çalışır.
-- `"mic"` → **yüz yüze ders** (mikrofonla ortamdaki sesi yakalar).
-
-Belirli bir cihaz seçmek istersen önce cihazları listele:
-```
-devices.bat
-```
-Sonra `config.json` > `audio` > `device` alanına cihaz adının bir kısmını yaz (örn. `"Kulaklik"`), `null` = varsayılan.
+To pick a specific device, list devices first (`devices.bat`), then set `config.json` > `audio` > `device` to part of the device name (`null` = default).
 
 ---
 
-## İnce ayar (`config.json`)
+## Tuning (`config.json`)
 
-- `whisper.model`: `tiny` / `base` / `small` / `medium` / `large-v3`. Büyük = daha doğru ama yavaş. GPU'da `small`–`medium` iyi denge.
-- `whisper.language`: `null` = otomatik (TR/EN karışık için ideal), `"tr"` veya `"en"` ile sabitleyebilirsin (biraz daha hızlı/doğru).
-- `audio.silence_ms`: Bir cümlenin "bitti" sayılması için gereken sessizlik (ms). Çok bölünüyorsa artır.
-- `audio.vad_aggressiveness`: 0–3. Gürültülü ortamda 3 yap.
-- `llm.auto_answer`: `true` ise soru gibi görünen her cümleye otomatik cevap üretir. `false` ise sadece `Ctrl+Alt+A` ile cevaplar.
-- `overlay.opacity`: 0–1 saydamlık.
+- `whisper.model`: `tiny` / `base` / `small` / `medium` / `large-v3`. Bigger = more accurate but slower. On GPU, `small`–`medium` is a good balance.
+- `whisper.language`: `null` = auto‑detect (best for mixed TR/EN), or pin `"tr"` / `"en"` for slightly faster/more accurate results.
+- `whisper.beam_size`: higher = more accurate, slightly slower (cheap on GPU).
+- `audio.silence_ms`: silence needed to consider a sentence "finished". Increase if it splits too eagerly.
+- `audio.vad_aggressiveness`: 0–3. Use 3 in noisy environments.
+- `llm.auto_answer`: if `true`, anything that looks like a question is answered automatically. If `false`, only manual (`Ctrl+Alt+A` / Listen).
+- `overlay.opacity`: 0–1 translucency.
 
 ---
 
-## Sık karşılaşılan sorunlar
+## Troubleshooting
 
-- **"WASAPI host API bulunamadı"** → Windows dışında çalışmaz; loopback yalnız Windows.
-- **Cevap yerine `[LLM hatası]`** → Ollama açık değil ya da model inmemiş (`ollama pull ...`), veya bulut API anahtarı yanlış.
-- **GPU hatası / cudnn** → `pip install nvidia-cublas-cu12 nvidia-cudnn-cu12` ya da config'de `"device": "cpu"`, `"compute_type": "int8"`.
-- **Kısayollar çalışmıyor** → `keyboard` kütüphanesi bazı sistemlerde yönetici hakkı ister; `run.bat`'ı yönetici olarak çalıştır.
-- **Ses gelmiyor** → `devices.bat` ile doğru cihazı bul, `config.json`'a yaz; kulaklık/hoparlör gerçekten ses veriyor mu kontrol et.
-```
+- **"WASAPI host API not found"** → Windows only; loopback isn't available elsewhere.
+- **`[LLM error]` instead of an answer** → wrong/expired API key, or the provider/model is unavailable. Check `config.json` > `llm`.
+- **GPU error / cudnn** → `pip install nvidia-cublas-cu12 nvidia-cudnn-cu12 nvidia-cuda-runtime-cu12`, update the NVIDIA driver, or set `"device": "cpu"`, `"compute_type": "int8"` in config.
+- **Hotkeys don't work** → the `keyboard` library may need admin rights on some systems; run `run.bat` as administrator.
+- **No audio (QUESTION stays empty)** → make sure sound is actually playing through your speakers/headphones; use `devices.bat` to find and set the right device.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
