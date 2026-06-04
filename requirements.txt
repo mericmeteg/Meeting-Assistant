@@ -1,0 +1,12 @@
+PyAudioWPatch
+numpy
+webrtcvad-wheels
+faster-whisper
+openai
+keyboard
+customtkinter
+
+# GPU (NVIDIA, opsiyonel) - guncel surucu + CUDA 12 gerektirir
+nvidia-cublas-cu12
+nvidia-cudnn-cu12
+nvidia-cuda-runtime-cu12

@@ -1,0 +1,38 @@
+{
+  "ui_language": "tr",
+  "audio": {
+    "source": "loopback",
+    "device": null,
+    "vad_aggressiveness": 2,
+    "silence_ms": 700,
+    "min_utterance_ms": 400,
+    "max_utterance_ms": 15000
+  },
+  "whisper": {
+    "model": "medium",
+    "device": "cuda",
+    "compute_type": "float16",
+    "language": null,
+    "beam_size": 5
+  },
+  "llm": {
+    "base_url": "https://api.groq.com/openai/v1",
+    "api_key": "BURAYA_KENDI_API_ANAHTARINI_YAZ",
+    "model": "llama-3.3-70b-versatile",
+    "auto_answer": true,
+    "system_prompt": "Sen bir ders/toplanti asistanisin. Sana bir konusmadan otomatik metne cevrilmis bir soru veya ifade verilecek. Soruyu KISA, net ve dogru sekilde yanitla. Sorunun diline gore cevap ver (Turkce soru -> Turkce cevap, Ingilizce soru -> Ingilizce cevap). Gereksiz uzatma; 2-4 cumle veya kisa maddeler kullan. Metin hatali/eksik gelmis olabilir, mantikli sekilde yorumla. Emin degilsen bunu belirt."
+  },
+  "overlay": {
+    "opacity": 0.95,
+    "width": 440,
+    "height": 560,
+    "font_size": 13
+  },
+  "hotkeys": {
+    "record_next": "ctrl+alt+d",
+    "answer_last": "ctrl+alt+a",
+    "toggle_auto": "ctrl+alt+s",
+    "hide_show": "ctrl+alt+h",
+    "quit": "ctrl+alt+q"
+  }
+}

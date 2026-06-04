@@ -1,0 +1,27 @@
+# Sanal ortam
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# GERCEK API ANAHTARINI ICERIR - asla yuklenmez!
+config.json
+
+# Onizleme/gecici dosyalar
+_preview*.py
+_preview*.png
+*.tmp
+
+# Ayri/eski taslaklar (uygulamayla ilgisiz; server.py icinde sabit API anahtari var!)
+asistan.html
+server.py
+
+# Isletim sistemi
+Thumbs.db
+desktop.ini
+.DS_Store
